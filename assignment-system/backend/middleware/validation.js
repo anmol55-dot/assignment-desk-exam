@@ -1,6 +1,3 @@
-const mongoose = require('mongoose');
-const Submission = require('../models/Submission');
-
 function hasText(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
@@ -27,7 +24,7 @@ function validateAuth(req, res, next) {
 }
 
 function validateId(req, res, next) {
-  if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+  if (!/^[0-9a-f]{24}$/.test(req.params.id)) {
     return res.status(400).json({ message: 'Invalid submission ID' });
   }
   next();
@@ -53,10 +50,10 @@ function validateEvaluation(req, res, next) {
   if (status === undefined && marks === undefined) {
     return res.status(400).json({ message: 'Provide status or marks' });
   }
-  if (status !== undefined && !Submission.schema.path('status').enumValues.includes(status)) {
+  if (status !== undefined && !['Pending', 'Under Review', 'Evaluated'].includes(status)) {
     return res.status(400).json({ message: 'Choose Pending, Under Review or Evaluated' });
   }
-  if (marks !== undefined && (typeof marks !== 'number' || marks < 0 || marks > 100)) {
+  if (marks != null && (typeof marks !== 'number' || marks < 0 || marks > 100)) {
     return res.status(400).json({ message: 'Marks must be a number from 0 to 100' });
   }
   next();

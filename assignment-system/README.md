@@ -1,43 +1,47 @@
 # Assignment Submission System
 
-Problem 23, Part B, Stage 1. The Express API stores assignment links and evaluations in MongoDB. React integration waits for Checkpoint 1 approval.
+Students submit assignment links and see marks. Faculty review student work and update evaluations. The frontend uses React, Vite, Axios and React Router. The backend uses Express, JWT, bcrypt and PostgreSQL. The original MongoDB implementation is preserved in Git history.
 
-## Start on this Mac
+## Local setup
 
-The local environment is configured and the faculty account is seeded. If MongoDB is stopped, run this in a separate terminal and leave it open.
+Use Node.js 22.12+ or 24+, npm and PostgreSQL 17. On this Mac the local database and configuration already exist. If PostgreSQL is stopped, run the first command below. On a new setup create the database once with the second command.
 
 ```sh
-mongod --config /opt/homebrew/etc/mongod.conf
+brew services start postgresql@17
+/opt/homebrew/opt/postgresql@17/bin/createdb assignment_system_exam
 ```
 
-If the API is stopped, run these commands in another terminal.
+Start the API in one terminal.
 
 ```sh
 cd "/Users/anmolsrivastav/Documents/ChatGPT/backend cia/assignment-system/backend"
-npm start
-```
-
-The API base is `http://127.0.0.1:5001/api`. A GET request to `/api/submissions` without a token returns 401. There is no home page in Stage 1.
-
-## First setup on a fresh copy
-
-Install Node.js 22 or newer and start MongoDB Community locally on port 27017. From the project folder run
-
-```sh
-cd backend
 npm ci
 cp -n .env.example .env
-openssl rand -hex 32
-```
-
-Use the generated value for `JWT_SECRET` in `.env`. Set `FACULTY_PASSWORD` to a private demo password. Leave `MONGO_URI=mongodb://127.0.0.1:27017/assignment_system` for local MongoDB. Check the faculty name and email, then run
-
-```sh
+# On first setup set DATABASE_URL, a random JWT_SECRET and a private FACULTY_PASSWORD in .env.
 npm run seed
 npm start
 ```
 
-Seeding hashes the faculty password. Running the seed again leaves an existing account unchanged. Public registration creates students only. Keep the environment file private.
+Start React in a second terminal.
+
+```sh
+cd "/Users/anmolsrivastav/Documents/ChatGPT/backend cia/assignment-system/frontend"
+npm ci
+cp -n .env.example .env
+npm run dev
+```
+
+Open http://localhost:5173. The API listens on port 5001. Use `npm run build` in the frontend folder for a production build.
+
+## Examiner demo
+
+Register a student, sign in and submit a title, subject and HTTP(S) file URL. In a separate browser session sign in with the faculty credentials from the backend environment. Evaluate the submission and enter marks. Refresh the student dashboard to see the result. Edit the evaluated assignment to reset it to Pending, then delete it. Keep the faculty password private. Re-running the seed preserves the existing account and password.
+
+## Hosting configuration
+
+Render runs the Node service from `assignment-system/backend` and connects to Render Postgres using its internal `DATABASE_URL`. The start command seeds faculty before starting Express. Set the exact production frontend origin in `FRONTEND_URL`, without a trailing slash. Supply a strong production JWT secret and separate faculty password through hosting environment variables. The free Render database expires after 30 days.
+
+Vercel builds `assignment-system/frontend` with `npm run build` and serves `dist`. Set production `VITE_API_URL` to the deployed backend URL including `/api` before building. No database or authentication secrets belong in Vercel's frontend configuration. Direct dashboard links are routed through `vercel.json`.
 
 ## Checkpoint 1 in Postman
 
@@ -50,4 +54,3 @@ Seeding hashes the faculty password. Running the seed again leaves an existing a
 
 A successful run has 44 requests and 106 passing assertions. Each run leaves two student accounts in the database. Fresh emails allow repeat demonstrations. The API accepts optional numeric marks from 0 through 100, including decimals. Tokens expire after two hours.
 
-After the examiner verifies the backend, approve Stage 2 to begin React integration.
