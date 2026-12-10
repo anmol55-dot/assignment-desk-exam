@@ -1,0 +1,244 @@
+{
+  "info": {
+    "name": "Assignment System - 5 API Demo",
+    "description": "Send requests 1 to 5 in order. Registration generates a fresh email. Login saves the token and creation saves the submission ID. Each run keeps the revised assignment in MongoDB.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5001/api",
+      "type": "string"
+    },
+    {
+      "key": "studentPassword",
+      "value": "ExamDemo123!",
+      "type": "string"
+    },
+    {
+      "key": "studentEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "submissionId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Register Student",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Asha\",\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const stamp = Date.now();",
+              "pm.collectionVariables.set(\"studentEmail\", \"asha\" + stamp + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "const apiResult = pm.response.json();",
+              "pm.test(\"No password in response\", function () { pm.expect(pm.response.text()).not.to.include('\"password\":'); });",
+              "pm.test(\"Register student\", function () {",
+              "  pm.expect(apiResult.user.role).to.equal(\"student\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Student Login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const apiResult = pm.response.json();",
+              "pm.test(\"No password in response\", function () { pm.expect(pm.response.text()).not.to.include('\"password\":'); });",
+              "pm.test(\"Student login\", function () {",
+              "  pm.expect(apiResult.user.role).to.equal(\"student\");",
+              "  pm.expect(apiResult.token).to.be.a(\"string\");",
+              "  pm.collectionVariables.set(\"studentToken\", apiResult.token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Submit Assignment",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/submissions",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"REST API practical\",\n  \"subject\": \"Backend Development\",\n  \"fileUrl\": \"https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "const apiResult = pm.response.json();",
+              "pm.test(\"No password in response\", function () { pm.expect(pm.response.text()).not.to.include('\"password\":'); });",
+              "pm.test(\"Create pending assignment\", function () {",
+              "  pm.expect(apiResult.status).to.equal(\"Pending\");",
+              "  pm.expect(apiResult).not.to.have.property(\"marks\");",
+              "  pm.expect(apiResult._id).to.be.a(\"string\");",
+              "  pm.collectionVariables.set(\"submissionId\", apiResult._id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. View My Submissions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/submissions",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const apiResult = pm.response.json();",
+              "pm.test(\"No password in response\", function () { pm.expect(pm.response.text()).not.to.include('\"password\":'); });",
+              "pm.test(\"List own submissions\", function () {",
+              "  pm.expect(apiResult.length).to.equal(1);",
+              "  pm.expect(apiResult[0]._id).to.equal(pm.collectionVariables.get(\"submissionId\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Update Assignment",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/submissions/{{submissionId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Revised REST API practical\",\n  \"subject\": \"Backend Development\",\n  \"fileUrl\": \"https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const apiResult = pm.response.json();",
+              "pm.test(\"No password in response\", function () { pm.expect(pm.response.text()).not.to.include('\"password\":'); });",
+              "pm.test(\"Title updated on the same assignment\", function () {",
+              "  pm.expect(apiResult.status).to.equal(\"Pending\");",
+              "  pm.expect(apiResult).not.to.have.property(\"marks\");",
+              "  pm.expect(apiResult.title).to.equal(\"Revised REST API practical\");",
+              "  pm.expect(apiResult._id).to.equal(pm.collectionVariables.get(\"submissionId\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
